@@ -1,1 +1,150 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172b25">
+  <title>Qualitat · Producció</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" data-page="home" aria-label="Inici">
+        <span class="brand-mark">Q</span><span><b>QUALITAT</b><small>CONTROL DE PRODUCCIÓ</small></span>
+      </a>
+      <nav class="side-nav" aria-label="Navegació principal">
+        <button class="nav-link active" data-page="home"><span class="nav-icon">⌂</span> Inici</button>
+        <button class="nav-link" data-page="products"><span class="nav-icon">◇</span> Productes</button>
+        <button class="nav-link" data-page="history"><span class="nav-icon">▤</span> Controls</button>
+        <button class="nav-link" data-page="audit"><span class="nav-icon">◷</span> Activitat</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="status-dot"></span><span>Desat automàticament<br><small>En aquest dispositiu</small></span></div>
+        <button class="theme-button" id="themeToggle"><span id="themeIcon">☾</span><span id="themeText">Mode fosc</span></button>
+      </div>
+    </aside>
 
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Obrir menú">☰</button>
+        <div><p class="eyebrow" id="crumb">ESPAI DE TREBALL</p><h1 id="pageTitle">Bon dia</h1></div>
+        <div class="top-actions"><span class="today" id="todayLabel"></span><button class="avatar" title="Usuari local">U</button></div>
+      </header>
+
+      <section class="page active" id="page-home">
+        <div class="welcome-panel">
+          <div class="welcome-copy"><span class="eyebrow light">CONTROL DE QUALITAT</span><h2>Un control clar.<br><em>Una producció millor.</em></h2><p>Registra les comprovacions de cada producte i deixa constància de qui les ha fet i quan.</p><button class="btn btn-light" id="newControlBtn">＋ Crear nou control</button></div>
+          <div class="welcome-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="check-art">✓</div><span class="art-caption">QUALITAT<br><b>EN CADA PAS</b></span></div>
+        </div>
+        <div class="home-actions">
+          <button class="home-action primary-action" id="homeNewControl"><span class="home-action-icon">＋</span><span><b>Fer un control</b><small>Registrar una revisió de producció</small></span><span class="home-arrow">↗</span></button>
+          <button class="home-action" data-page="products"><span class="home-action-icon">◇</span><span><b>Crear producte</b><small>Afegir-lo al catàleg primer</small></span><span class="home-arrow">↗</span></button>
+          <button class="home-action" data-page="history"><span class="home-action-icon">▤</span><span><b>Consultar controls</b><small>Obrir i continuar registres</small></span><span class="home-arrow">↗</span></button>
+          <button class="home-action" data-page="audit"><span class="home-action-icon">◷</span><span><b>Veure activitat</b><small>Revisar els últims canvis</small></span><span class="home-arrow">↗</span></button>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">RESUM</p><h2>El teu espai de treball</h2></div><button class="text-button" data-page="history">Veure tots els controls →</button></div>
+        <div class="stat-grid">
+          <article class="stat-card"><span class="stat-icon green">▤</span><span class="stat-label">Controls actius</span><strong id="activeCount">0</strong><small>En curs</small></article>
+          <article class="stat-card"><span class="stat-icon amber">✓</span><span class="stat-label">Finalitzats</span><strong id="doneCount">0</strong><small>Controls completats</small></article>
+          <article class="stat-card"><span class="stat-icon blue">◷</span><span class="stat-label">Revisions d'avui</span><strong id="todayCount">0</strong><small>Registres creats avui</small></article>
+        </div>
+        <div class="section-heading recent-heading"><div><p class="eyebrow">ÚLTIMS REGISTRES</p><h2>Continuar treballant</h2></div></div>
+        <div class="record-list" id="recentList"></div>
+      </section>
+
+      <section class="page" id="page-products">
+        <div class="page-intro"><div><p class="eyebrow">CATÀLEG</p><h2>Productes</h2><p>Primer crea i desa els productes. Després podràs seleccionar-los quan facis un control.</p></div><button class="btn btn-primary" id="focusNewProduct">＋ Crear producte</button></div>
+        <div class="product-create-card">
+          <form id="productCatalogForm" class="catalog-form">
+            <label>Nom del producte<input id="catalogProductName" required maxlength="120" placeholder="Ex. Croquetes de pollastre"></label>
+            <label>Referència / codi (opcional)<input id="catalogProductCode" maxlength="60" placeholder="Ex. CROQ-001"></label>
+            <button class="btn btn-primary" type="submit">Desar producte</button>
+          </form>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">CATÀLEG DISPONIBLE</p><h2>Productes creats</h2></div></div>
+        <div class="record-list" id="catalogProductsList"></div>
+      </section>
+
+      <section class="page" id="page-history">
+        <div class="page-intro"><div><p class="eyebrow">REGISTRES</p><h2>Tots els controls</h2><p>Obre un control per consultar-lo o afegir-hi una nova revisió.</p></div><button class="btn btn-primary" id="historyNewBtn">＋ Nou control</button></div>
+        <div class="data-tools">
+          <div><span class="tools-kicker">DADES I CÒPIES DE SEGURETAT</span><b>Gestiona els teus registres</b><small>La còpia inclou controls, productes i historial d'activitat.</small></div>
+          <div class="tools-buttons">
+            <button class="tool-button" id="importDataBtn"><span class="tool-icon">↥</span><span><b>Importar</b><small>Carregar còpia JSON</small></span></button>
+            <button class="tool-button" id="exportDataBtn"><span class="tool-icon">↧</span><span><b>Exportar</b><small>Descarregar còpia JSON</small></span></button>
+            <button class="tool-button sharepoint-tool" id="sharepointBtn"><span class="tool-icon">▦</span><span><b>SharePoint</b><small>Connexió properament</small></span><span class="soon-tag">AVIAT</span></button>
+          </div>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="filter-row"><input id="searchControls" class="search-input" type="search" placeholder="Cerca per producte, ID o responsable…"><select id="statusFilter" class="select-input"><option value="all">Tots els estats</option><option value="active">En curs</option><option value="done">Finalitzats</option><option value="deleted">Eliminats</option></select></div>
+        <div class="record-list" id="historyList"></div>
+      </section>
+
+      <section class="page" id="page-audit">
+        <div class="page-intro"><div><p class="eyebrow">TRAZABILITAT</p><h2>Registre d'activitat</h2><p>Historial local dels canvis fets als controls.</p></div></div>
+        <div class="audit-list" id="auditList"></div>
+      </section>
+
+      <section class="page" id="page-editor">
+        <div class="page-intro"><div><p class="eyebrow" id="editorEyebrow">NOU REGISTRE</p><h2 id="editorTitle">Crear control</h2><p>Omple les dades generals i afegeix productes amb les seves revisions.</p></div><button class="btn btn-quiet" data-page="history">← Tornar</button></div>
+        <div class="overall-progress"><div><b>Progrés del control</b><span id="overallProgressLabel">0% completat</span></div><div class="overall-track"><i id="overallProgressBar"></i></div></div>
+        <form id="controlForm">
+          <div class="form-card">
+            <div class="card-heading"><div><span class="step-number">01</span><div><h3>Dades del control</h3><p>Informació general de producció</p></div></div></div>
+            <div class="form-grid">
+              <label>Data<input name="date" type="date" required></label>
+              <label>Nom del control / línia<input name="product" required placeholder="Ex. Producció de croquetes"></label>
+              <label>ID del control<input name="controlId" placeholder="Ex. RQAL-001"></label>
+              <label>Lot i caducitat<input name="lot" placeholder="Lot / data de caducitat"></label>
+            </div>
+          </div>
+          <div class="products-heading"><div><span class="step-number">02</span><div><h3>Productes del control</h3><p>Tria un producte del catàleg o escriu-ne un de nou: s'afegirà automàticament al catàleg en desar.</p></div></div><button class="btn btn-outline" type="button" id="addProductBtn">＋ Afegir producte</button></div>
+          <div id="productsContainer"></div>
+          <div class="form-footer"><span class="save-hint">✓ Es desa automàticament en aquest navegador en guardar.</span><div><button class="btn btn-quiet" type="button" data-page="history">Cancel·lar</button><button class="btn btn-primary" type="submit">Desar control</button></div></div>
+        </form>
+      </section>
+
+      <section class="page" id="page-detail">
+        <div class="page-intro"><div><p class="eyebrow">FITXA DE CONTROL</p><h2 id="detailTitle">Detall del control</h2><p id="detailSubtitle"></p></div><div class="detail-actions"><button class="btn btn-outline" id="addReviewDetailBtn">＋ Nova revisió</button><button class="btn btn-quiet" data-page="history">← Tornar</button></div></div>
+        <div class="finished-tools" id="finishedTools">
+          <div class="finished-tools-heading"><span class="finish-mark">↗</span><div><b>Descarregar aquest control</b><small>PDF per imprimir · Excel per analitzar · Còpia JSON per traslladar les dades.</small></div></div>
+          <div class="finished-tools-actions">
+            <button class="export-action pdf-action" id="exportPdfBtn" type="button"><span>▤</span><span class="export-label">Descarregar PDF</span></button>
+            <button class="export-action excel-action" id="exportExcelBtn" type="button"><span>▦</span><span class="export-label">Descarregar Excel</span></button>
+            <button class="export-action json-action" id="detailExportBtn" type="button"><span>↧</span><span class="export-label">Exportar còpia</span></button>
+            <button class="export-action json-action" id="detailImportBtn" type="button"><span>↥</span><span class="export-label">Importar còpia</span></button>
+            <button class="export-action share-action" id="detailSharepointBtn" type="button"><span>▣</span><span class="export-label">SharePoint</span><small>AVIAT</small></button>
+          </div>
+        </div>
+        <div id="detailContent"></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirmDialog" class="dialog"><form method="dialog"><h3 id="dialogTitle">Confirmar acció</h3><p id="dialogMessage"></p><div class="dialog-actions"><button class="btn btn-quiet" value="cancel">Cancel·lar</button><button class="btn btn-danger" id="dialogConfirm" value="confirm">Confirmar</button></div></form></dialog>
+  <template id="productTemplate">
+    <article class="product-card">
+      <div class="product-card-head"><div class="product-title-wrap"><span class="product-index">PRODUCTE</span><select class="product-catalog-select" aria-label="Selecciona un producte"><option value="">Tria del catàleg o escriu-lo</option></select><input class="product-name" placeholder="Cerca o escriu un producte nou" aria-label="Nom del producte" required></div><button type="button" class="icon-button remove-product" aria-label="Eliminar producte">×</button></div>
+      <div class="reviews"></div>
+      <button type="button" class="add-review-button">＋ Afegir revisió</button>
+    </article>
+  </template>
+  <template id="reviewTemplate">
+    <section class="review-card">
+      <div class="review-head"><div><span class="review-kicker">REVISIÓ</span><h4>Nova revisió</h4></div><button type="button" class="icon-button remove-review" aria-label="Eliminar revisió">×</button></div>
+      <div class="review-meta"><label>Responsable<input class="review-owner" placeholder="Nom i cognoms" required></label><label>Hora<input class="review-time" type="time" required></label><label>Sublot i nº de caixa<input class="review-sublot" placeholder="Ex. S02 · Caixa 14"></label></div>
+      <div class="progress-inline"><span class="review-progress-label">0 de 23 respostes</span><span class="review-progress-track"><i></i></span></div>
+      <div class="parameters"></div>
+    </section>
+  </template>
+</body>
+</html>
